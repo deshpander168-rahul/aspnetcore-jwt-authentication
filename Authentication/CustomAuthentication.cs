@@ -8,16 +8,16 @@ using Microsoft.IdentityModel.Tokens;
 
 public class CustomAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
-    private readonly IConfiguration _configuration;
+    private readonly JwtOptions _jwtOptions;
 
     public CustomAuthenticationHandler(
         IOptionsMonitor<AuthenticationSchemeOptions> options,
-        IConfiguration configuration,
+        IOptions<JwtOptions> jwtOptions,
         ILoggerFactory logger,
         UrlEncoder encoder
     ) : base(options, logger, encoder)
     {
-        this._configuration = configuration;
+        _jwtOptions = jwtOptions.Value;
     }
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -61,7 +61,7 @@ public class CustomAuthenticationHandler : AuthenticationHandler<AuthenticationS
 
         // get the jwt
         var token = header.Substring(bearerString.Length).Trim();
-        var secretKey = _configuration[Constants.SigningKeyName] ?? throw new InvalidOperationException("No key to sign");
+        var secretKey = _jwtOptions.SigningKey ?? throw new InvalidOperationException("No key to sign");
         byte[] bytes = System.Text.Encoding.UTF8.GetBytes(secretKey);
         var key = new SymmetricSecurityKey(bytes);
         JwtSecurityTokenHandler handler = new JwtSecurityTokenHandler();
