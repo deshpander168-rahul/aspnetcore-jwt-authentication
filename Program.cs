@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,6 +12,11 @@ builder.Services
     });
 builder.Services.AddScoped<ITokenService, JwtTokenService>();
 builder.Services.AddAuthorization();
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
+    .Validate(options => !string.IsNullOrWhiteSpace(options.SigningKey), "Signing key is required.")
+    .Validate(options => options.ExpirationMinutes > 0, "Expiration in minutes should be >= 0")
+    .ValidateOnStart();
 
 var app = builder.Build();
 
@@ -39,7 +43,7 @@ app.MapPost("/auth", ([FromBody] Credentials credentials, ITokenService tokenSer
             new(ClaimTypes.Email, "james@gmail.com")
         };
         DateTime expiry = DateTime.UtcNow.AddSeconds(10);
-        return Results.Ok(new { access_token = tokenService.GenerateToken(claims, expiry), expires_at = expiry });
+        return Results.Ok(tokenService.GenerateToken(claims));
     }
     return Results.Problem(detail: "Invalid credentials", statusCode: StatusCodes.Status401Unauthorized);
 }).AllowAnonymous(); // since this endpoint supports JWT token creation.
